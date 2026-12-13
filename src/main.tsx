@@ -4,6 +4,7 @@ import { BrowserRouter } from 'react-router-dom'
 import './index.css'
 import App from './App'
 import AppProvider from './context/AppContext'
+import ToastProvider from './context/ToastProvider'
 
 const rootElement = document.getElementById('root')
 
@@ -15,7 +16,9 @@ createRoot(rootElement).render(
   <StrictMode>
     <BrowserRouter>
       <AppProvider>
-        <App />
+        <ToastProvider>
+          <App />
+        </ToastProvider>
       </AppProvider>
     </BrowserRouter>
   </StrictMode>,

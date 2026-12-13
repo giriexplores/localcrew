@@ -1,10 +1,11 @@
 import { useEffect } from 'react'
 import { Outlet, Route, Routes, useLocation } from 'react-router-dom'
-import { CirclePlus, ClipboardList, Search } from 'lucide-react'
+import { ClipboardList, Search } from 'lucide-react'
 import Navbar from './components/Navbar'
 import Footer from './components/Footer'
 import PagePlaceholder from './components/PagePlaceholder'
 import Home from './pages/Home'
+import PostRequest from './pages/PostRequest'
 import NotFound from './pages/NotFound'
 
 /** Resets scroll position whenever the route changes. */
@@ -42,16 +43,7 @@ export default function App() {
     <Routes>
       <Route element={<AppLayout />}>
         <Route index element={<Home />} />
-        <Route
-          path="post-request"
-          element={
-            <PagePlaceholder
-              icon={CirclePlus}
-              title="Post a Request"
-              description="Describe what you need help with, set your budget, and publish it to helpers nearby."
-            />
-          }
-        />
+        <Route path="post-request" element={<PostRequest />} />
         <Route
           path="browse-requests"
           element={
