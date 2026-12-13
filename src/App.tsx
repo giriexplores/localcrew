@@ -1,14 +1,15 @@
 import { useEffect } from 'react'
 import { Outlet, Route, Routes, useLocation } from 'react-router-dom'
-import { ClipboardList, Search } from 'lucide-react'
+import { ClipboardList } from 'lucide-react'
 import Navbar from './components/Navbar'
 import Footer from './components/Footer'
 import PagePlaceholder from './components/PagePlaceholder'
 import Home from './pages/Home'
 import PostRequest from './pages/PostRequest'
+import BrowseRequests from './pages/BrowseRequests'
 import NotFound from './pages/NotFound'
 
-/** Resets scroll position whenever the route changes. */
+/** Resets scroll position whenever the route changes (not when only filters change). */
 function ScrollToTop() {
   const { pathname } = useLocation()
 
@@ -44,16 +45,7 @@ export default function App() {
       <Route element={<AppLayout />}>
         <Route index element={<Home />} />
         <Route path="post-request" element={<PostRequest />} />
-        <Route
-          path="browse-requests"
-          element={
-            <PagePlaceholder
-              icon={Search}
-              title="Browse Requests"
-              description="Discover open requests from customers and offer your assistance."
-            />
-          }
-        />
+        <Route path="browse-requests" element={<BrowseRequests />} />
         <Route
           path="my-activity"
           element={
