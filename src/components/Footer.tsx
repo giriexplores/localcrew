@@ -31,7 +31,7 @@ export default function Footer() {
 
           <nav aria-label="Footer navigation">
             <h2 className="text-xs font-semibold uppercase tracking-wider text-ink">Explore</h2>
-            <ul className="mt-4 grid grid-cols-2 gap x-8 gap-y-3 sm:gap-x-12">
+            <ul className="mt-4 grid grid-cols-2 gap-x-8 gap-y-3 sm:gap-x-12">
               {FOOTER_LINKS.map((link) => (
                 <li key={link.to}>
                   <Link

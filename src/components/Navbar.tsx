@@ -1,8 +1,19 @@
 import { useEffect, useState } from 'react'
 import { Link, NavLink } from 'react-router-dom'
-import { CirclePlus, ClipboardList, House, Menu, Search, X } from 'lucide-react'
+import {
+  CirclePlus,
+  ClipboardList,
+  HandHelping,
+  House,
+  Menu,
+  Search,
+  UserRound,
+  X,
+} from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import Logo from './Logo'
+import { useRole } from '../hooks/useRole'
+import type { DemoRole } from '../context/role-context'
 
 type NavItem = {
   label: string
@@ -21,11 +32,22 @@ const NAV_ITEMS: readonly NavItem[] = [
   { label: 'My Activity', to: '/my-activity', icon: ClipboardList },
 ]
 
+type RoleOption = {
+  value: DemoRole
+  label: string
+  icon: LucideIcon
+}
+
+const ROLE_OPTIONS: readonly RoleOption[] = [
+  { value: 'customer', label: 'Customer', icon: UserRound },
+  { value: 'helper', label: 'Helper', icon: HandHelping },
+]
+
 type LinkState = { isActive: boolean }
 
 const desktopLinkClass = ({ isActive }: LinkState): string =>
   [
-    'rounded-full px-4 py-2 text-sm font-medium transition-colors duration-200',
+    'rounded-full px-3 py-2 text-sm font-medium transition-colors duration-200 lg:px-4',
     isActive ? 'bg-brand-soft text-navy' : 'text-muted hover:bg-surface hover:text-ink',
   ].join(' ')
 
@@ -37,6 +59,47 @@ const mobileLinkClass = ({ isActive }: LinkState): string =>
 
 const ctaClass =
   'inline-flex items-center justify-center gap-2 rounded-full bg-brand px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-all duration-200 hover:bg-brand-dark hover:shadow-md active:scale-[0.98]'
+
+type RoleSwitchProps = {
+  /** Stretches to full width and always shows labels (used in the mobile menu). */
+  fullWidth?: boolean
+}
+
+function RoleSwitch({ fullWidth = false }: RoleSwitchProps) {
+  const { role, setRole } = useRole()
+
+  return (
+    <div
+      role="group"
+      aria-label="Switch demo role"
+      className={[
+        'inline-flex items-center gap-0.5 rounded-full border border-line bg-surface p-1',
+        fullWidth ? 'w-full' : '',
+      ].join(' ')}
+    >
+      {ROLE_OPTIONS.map((option) => {
+        const isActive = option.value === role
+        return (
+          <button
+            key={option.value}
+            type="button"
+            aria-pressed={isActive}
+            title={`View as ${option.label.toLowerCase()}`}
+            onClick={() => setRole(option.value)}
+            className={[
+              'inline-flex items-center justify-center gap-1.5 rounded-full px-3 font-semibold transition-all duration-200',
+              fullWidth ? 'flex-1 py-2 text-sm' : 'py-1.5 text-xs',
+              isActive ? 'bg-white text-navy shadow-sm ring-1 ring-line' : 'text-muted hover:text-ink',
+            ].join(' ')}
+          >
+            <option.icon className="size-3.5" aria-hidden="true" />
+            <span className={fullWidth ? undefined : 'sr-only lg:not-sr-only'}>{option.label}</span>
+          </button>
+        )
+      })}
+    </div>
+  )
+}
 
 export default function Navbar() {
   const [isMenuOpen, setIsMenuOpen] = useState<boolean>(false)
@@ -80,15 +143,17 @@ export default function Navbar() {
           ))}
         </ul>
 
-        {/* Desktop CTA */}
-        {primaryItem && (
-          <div className="hidden md:block">
-            <Link to={primaryItem.to} className={ctaClass}>
+        {/* Desktop role switch + CTA */}
+        <div className="hidden items-center gap-3 md:flex">
+          <RoleSwitch />
+          {primaryItem && (
+            <Link to={primaryItem.to} aria-label={primaryItem.label} className={ctaClass}>
               <primaryItem.icon className="size-4" aria-hidden="true" />
-              {primaryItem.label}
+              <span className="lg:hidden">Post</span>
+              <span className="hidden lg:inline">{primaryItem.label}</span>
             </Link>
-          </div>
-        )}
+          )}
+        </div>
 
         {/* Mobile toggle */}
         <button
@@ -119,9 +184,21 @@ export default function Navbar() {
                 </NavLink>
               </li>
             ))}
+
+            <li className="px-1 pt-3">
+              <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted">
+                Demo role
+              </p>
+              <RoleSwitch fullWidth />
+            </li>
+
             {primaryItem && (
-              <li className="pt-2">
-                <Link to={primaryItem.to} onClick={closeMenu} className={`${ctaClass} w-full py-3 text-base`}>
+              <li className="pt-3">
+                <Link
+                  to={primaryItem.to}
+                  onClick={closeMenu}
+                  className={`${ctaClass} w-full py-3 text-base`}
+                >
                   <primaryItem.icon className="size-5" aria-hidden="true" />
                   {primaryItem.label}
                 </Link>
