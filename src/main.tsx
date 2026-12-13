@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client'
 import { BrowserRouter } from 'react-router-dom'
 import './index.css'
 import App from './App'
-import RoleProvider from './context/RoleProvider'
+import AppProvider from './context/AppContext'
 
 const rootElement = document.getElementById('root')
 
@@ -14,9 +14,9 @@ if (!rootElement) {
 createRoot(rootElement).render(
   <StrictMode>
     <BrowserRouter>
-      <RoleProvider>
+      <AppProvider>
         <App />
-      </RoleProvider>
+      </AppProvider>
     </BrowserRouter>
   </StrictMode>,
 )

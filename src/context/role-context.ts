@@ -1,15 +1,10 @@
-import { createContext } from 'react'
+import type { UserRole } from '../types'
 
-export type DemoRole = 'customer' | 'helper'
+/** Alias kept so components written before AppContext (e.g. Navbar) keep compiling. */
+export type DemoRole = UserRole
 
 export type RoleContextValue = {
   role: DemoRole
   setRole: (role: DemoRole) => void
   toggleRole: () => void
-}
-
-export const RoleContext = createContext<RoleContextValue | null>(null)
-
-export function isDemoRole(value: unknown): value is DemoRole {
-  return value === 'customer' || value === 'helper'
 }

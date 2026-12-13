@@ -1,13 +1,8 @@
-import { useContext } from 'react'
-import { RoleContext } from '../context/role-context'
+import { useAppContext } from './useAppContext'
 import type { RoleContextValue } from '../context/role-context'
 
+/** Role-only view of AppContext. Kept for Navbar and Home. */
 export function useRole(): RoleContextValue {
-  const context = useContext(RoleContext)
-
-  if (!context) {
-    throw new Error('useRole must be used within a RoleProvider')
-  }
-
-  return context
+  const { role, switchRole, toggleRole } = useAppContext()
+  return { role, setRole: switchRole, toggleRole }
 }
