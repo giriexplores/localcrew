@@ -9,6 +9,7 @@ import {
   HandHelping,
   Inbox,
   LayoutGrid,
+  LoaderCircle,
   MapPin,
   Search,
   SearchX,
@@ -25,6 +26,7 @@ import { REQUEST_CATEGORIES, getCategory } from '../data/categories'
 import type { CategoryId } from '../data/categories'
 import { DEMO_ACCOUNTS } from '../data/mockData'
 import { useAppContext } from '../hooks/useAppContext'
+import { useDebouncedSearchParam } from '../hooks/useDebouncedSearchParam'
 import { useToast } from '../hooks/useToast'
 import {
   BROWSE_PARAMS,
@@ -56,6 +58,12 @@ type BudgetPreset = {
   max: number | null
 }
 
+type ActiveChip = {
+  id: string
+  label: string
+  onRemove: () => void
+}
+
 const BUDGET_PRESETS: readonly BudgetPreset[] = [
   { label: 'Up to ₹400', min: null, max: 400 },
   { label: '₹400 – ₹600', min: 400, max: 600 },
@@ -72,6 +80,8 @@ const STOP_WORDS: ReadonlySet<string> = new Set([
   'a', 'an', 'and', 'the', 'for', 'with', 'to', 'of', 'in', 'on', 'at', 'my', 'me',
   'need', 'needed', 'help', 'helper', 'someone', 'please', 'assistance',
 ])
+
+const RESULTS_SECTION_ID = 'browse-results'
 
 /* ------------------------------------------------------------------ */
 /* Filtering & sorting (pure)                                          */
@@ -126,8 +136,7 @@ function compareRequests(a: ScoredRequest, b: ScoredRequest, sort: SortOption): 
       return a.request.budget - b.request.budget || newest
     case 'soonest':
       return (
-        `${a.request.date}T${a.request.time}`.localeCompare(`${b.request.date}T${b.request.time}`) ||
-        newest
+        `${a.request.date}T${a.request.time}`.localeCompare(`${b.request.date}T${b.request.time}`) || newest
       )
   }
 }
@@ -155,9 +164,7 @@ function filterAndSortRequests(
     matches.push({ request, score })
   }
 
-  return matches
-    .sort((a, b) => compareRequests(a, b, filters.sort))
-    .map((match) => match.request)
+  return matches.sort((a, b) => compareRequests(a, b, filters.sort)).map((match) => match.request)
 }
 
 function formatBudgetRange(min: number | null, max: number | null): string {
@@ -166,6 +173,10 @@ function formatBudgetRange(min: number | null, max: number | null): string {
   if (low !== null) return `${formatINR(low)}+`
   if (high !== null) return `Up to ${formatINR(high)}`
   return ''
+}
+
+function digitsOnly(value: string): string {
+  return value.replace(/\D/g, '').slice(0, 6)
 }
 
 /* ------------------------------------------------------------------ */
@@ -208,10 +219,7 @@ function CategoryOption({ label, icon: Icon, count, active, onSelect }: Category
       <Icon className={`size-4 shrink-0 ${active ? 'text-brand' : 'text-muted'}`} aria-hidden="true" />
       <span className="flex-1 leading-snug">{label}</span>
       <span
-        className={[
-          'rounded-full px-2 py-0.5 text-xs tabular-nums',
-          active ? 'bg-white text-brand' : 'bg-surface text-muted',
-        ].join(' ')}
+        className={['rounded-full px-2 py-0.5 text-xs tabular-nums', active ? 'bg-white text-brand' : 'bg-surface text-muted'].join(' ')}
       >
         {count}
       </span>
@@ -242,7 +250,7 @@ function RoleBanner({ isHelper, userName, pendingOffers, onSwitchToHelper }: Rol
           </div>
         </div>
         <Link
-          to="/my-activity"
+          to="/my-activity?tab=offers"
           className="inline-flex shrink-0 items-center justify-center gap-2 rounded-full border border-brand/20 bg-white px-4 py-2 text-sm font-semibold text-brand transition-colors hover:border-brand/40"
         >
           <ClipboardList className="size-4" aria-hidden="true" />
@@ -299,11 +307,17 @@ export default function BrowseRequests() {
   const { requests, offers, currentUser, role, switchRole, getUserById } = useAppContext()
   const { showToast } = useToast()
 
+  // Text inputs keep local state and are written to the URL after a short pause.
+  const queryInput = useDebouncedSearchParam(BROWSE_PARAMS.query)
+  const locationInput = useDebouncedSearchParam(BROWSE_PARAMS.location)
+  const minBudgetInput = useDebouncedSearchParam(BROWSE_PARAMS.minBudget, 400)
+  const maxBudgetInput = useDebouncedSearchParam(BROWSE_PARAMS.maxBudget, 400)
+  const isUpdating =
+    queryInput.isPending || locationInput.isPending || minBudgetInput.isPending || maxBudgetInput.isPending
+
   const [activeModal, setActiveModal] = useState<ActiveModal>(null)
   const [showFilters, setShowFilters] = useState<boolean>(false)
 
-  const rawMinBudget = searchParams.get(BROWSE_PARAMS.minBudget) ?? ''
-  const rawMaxBudget = searchParams.get(BROWSE_PARAMS.maxBudget) ?? ''
   const hasQuery = filters.query.trim() !== ''
 
   /* ----- Derived data (recomputed whenever context data changes) ----- */
@@ -352,7 +366,7 @@ export default function BrowseRequests() {
   const eligibilityFor = (request: AssistanceRequest): OfferEligibility =>
     getOfferEligibility(request, currentUser, myOfferByRequest.get(request.id))
 
-  /* ----- URL updates ----- */
+  /* ----- URL updates (non-text filters apply immediately) ----- */
 
   const updateParams = (updates: ParamUpdates): void => {
     setSearchParams(
@@ -375,26 +389,10 @@ export default function BrowseRequests() {
     setSearchParams(next, { replace: true })
   }
 
-  const handleQueryChange = (event: ChangeEvent<HTMLInputElement>): void => {
-    updateParams({ [BROWSE_PARAMS.query]: event.target.value })
-  }
-
-  const handleLocationChange = (event: ChangeEvent<HTMLInputElement>): void => {
-    updateParams({ [BROWSE_PARAMS.location]: event.target.value })
-  }
-
   const handleSortChange = (event: ChangeEvent<HTMLSelectElement>): void => {
     const value = event.target.value
     if (!isSortOption(value)) return
     updateParams({ [BROWSE_PARAMS.sort]: value === getDefaultSort(filters.query) ? null : value })
-  }
-
-  const handleMinBudgetChange = (event: ChangeEvent<HTMLInputElement>): void => {
-    updateParams({ [BROWSE_PARAMS.minBudget]: event.target.value.replace(/\D/g, '').slice(0, 6) })
-  }
-
-  const handleMaxBudgetChange = (event: ChangeEvent<HTMLInputElement>): void => {
-    updateParams({ [BROWSE_PARAMS.maxBudget]: event.target.value.replace(/\D/g, '').slice(0, 6) })
   }
 
   const isPresetActive = (preset: BudgetPreset): boolean =>
@@ -417,8 +415,15 @@ export default function BrowseRequests() {
   }
 
   const handleSearchSubmit = (event: FormEvent<HTMLFormElement>): void => {
-    // Filters apply live; this just stops a page reload on Enter.
+    // Filters apply live; this only stops a page reload on Enter.
     event.preventDefault()
+  }
+
+  const showResults = (): void => {
+    setShowFilters(false)
+    window.requestAnimationFrame(() => {
+      document.getElementById(RESULTS_SECTION_ID)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    })
   }
 
   /* ----- Role & modals ----- */
@@ -436,9 +441,7 @@ export default function BrowseRequests() {
   const openOffer = (requestId: string): void => setActiveModal({ kind: 'offer', requestId })
   const closeModal = (): void => setActiveModal(null)
 
-  const activeRequest = activeModal
-    ? requests.find((request) => request.id === activeModal.requestId)
-    : undefined
+  const activeRequest = activeModal ? requests.find((request) => request.id === activeModal.requestId) : undefined
 
   const handleOfferSubmitted = (offer: Offer): void => {
     const request = requests.find((item) => item.id === offer.requestId)
@@ -454,7 +457,6 @@ export default function BrowseRequests() {
 
   /* ----- Active filter chips ----- */
 
-  type ActiveChip = { id: string; label: string; onRemove: () => void }
   const activeChips: ActiveChip[] = []
 
   if (hasQuery) {
@@ -486,11 +488,7 @@ export default function BrowseRequests() {
     })
   }
   if (filters.status === 'all') {
-    activeChips.push({
-      id: 'status',
-      label: 'Including booked and completed',
-      onRemove: () => setStatus('open'),
-    })
+    activeChips.push({ id: 'status', label: 'Including booked and completed', onRemove: () => setStatus('open') })
   }
 
   const hasActiveFilters = activeChips.length > 0
@@ -506,6 +504,9 @@ export default function BrowseRequests() {
   const inputClass =
     'h-12 w-full rounded-xl border border-line bg-surface pl-11 pr-4 text-[15px] text-ink transition placeholder:text-slate-400 focus:border-brand focus:bg-white focus:outline-none focus:ring-4 focus:ring-brand/10'
 
+  const budgetInputClass =
+    'h-10 w-full rounded-xl border border-line bg-white pl-7 pr-2 text-sm tabular-nums text-ink placeholder:text-slate-400 focus:border-brand focus:outline-none focus:ring-4 focus:ring-brand/10'
+
   /* ----- Render ----- */
 
   return (
@@ -514,9 +515,7 @@ export default function BrowseRequests() {
       <section className="border-b border-line bg-white bg-dots">
         <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-12 lg:px-8">
           <p className="text-sm font-semibold uppercase tracking-wider text-brand">Helper marketplace</p>
-          <h1 className="mt-2 text-3xl font-bold tracking-tight text-navy sm:text-4xl">
-            Find opportunities to help
-          </h1>
+          <h1 className="mt-2 text-3xl font-bold tracking-tight text-navy sm:text-4xl">Find opportunities to help</h1>
           <p className="mt-3 max-w-2xl text-lg leading-relaxed text-muted">
             Discover assistance requests and earn by helping people.
           </p>
@@ -524,17 +523,17 @@ export default function BrowseRequests() {
           <dl className="mt-8 flex flex-wrap gap-3">
             <div className="rounded-2xl border border-line bg-white px-4 py-3 shadow-sm">
               <dt className="text-xs font-medium text-muted">Open requests</dt>
-              <dd className="mt-0.5 text-xl font-bold text-navy">{openRequests.length}</dd>
+              <dd className="mt-0.5 text-xl font-bold text-navy tabular-nums">{openRequests.length}</dd>
             </div>
             <div className="rounded-2xl border border-line bg-white px-4 py-3 shadow-sm">
               <dt className="text-xs font-medium text-muted">Average budget</dt>
-              <dd className="mt-0.5 text-xl font-bold text-navy">
+              <dd className="mt-0.5 text-xl font-bold text-navy tabular-nums">
                 {averageBudget === null ? '—' : formatINR(averageBudget)}
               </dd>
             </div>
             <div className="rounded-2xl border border-line bg-white px-4 py-3 shadow-sm">
               <dt className="text-xs font-medium text-muted">Categories</dt>
-              <dd className="mt-0.5 text-xl font-bold text-navy">{REQUEST_CATEGORIES.length}</dd>
+              <dd className="mt-0.5 text-xl font-bold text-navy tabular-nums">{REQUEST_CATEGORIES.length}</dd>
             </div>
           </dl>
         </div>
@@ -552,7 +551,7 @@ export default function BrowseRequests() {
         <form
           role="search"
           onSubmit={handleSearchSubmit}
-          className="grid gap-4 rounded-3xl border border-line bg-white p-5 shadow-card md:grid-cols-[1.4fr_1fr_0.9fr] md:items-end sm:p-6"
+          className="grid gap-4 rounded-3xl border border-line bg-white p-5 shadow-card sm:p-6 md:grid-cols-[1.4fr_1fr_0.9fr] md:items-end"
         >
           <div>
             <label htmlFor="browse-query" className="mb-2 block text-sm font-semibold text-ink">
@@ -563,8 +562,8 @@ export default function BrowseRequests() {
               <input
                 id="browse-query"
                 type="search"
-                value={filters.query}
-                onChange={handleQueryChange}
+                value={queryInput.value}
+                onChange={(event) => queryInput.setValue(event.target.value)}
                 placeholder="Search titles and descriptions"
                 autoComplete="off"
                 className={inputClass}
@@ -582,8 +581,8 @@ export default function BrowseRequests() {
                 id="browse-location"
                 type="text"
                 list="browse-location-options"
-                value={filters.location}
-                onChange={handleLocationChange}
+                value={locationInput.value}
+                onChange={(event) => locationInput.setValue(event.target.value)}
                 placeholder="Area or city"
                 autoComplete="off"
                 className={inputClass}
@@ -606,7 +605,7 @@ export default function BrowseRequests() {
                 id="browse-sort"
                 value={filters.sort}
                 onChange={handleSortChange}
-                className={`${inputClass} cursor-pointer appearance-none pr-10`}
+                className={`${inputClass} appearance-none pr-10`}
               >
                 {sortOptions.map((option) => (
                   <option key={option.value} value={option.value}>
@@ -626,7 +625,7 @@ export default function BrowseRequests() {
             aria-label="Filters"
             className={`${showFilters ? 'block' : 'hidden'} lg:sticky lg:top-24 lg:block lg:self-start`}
           >
-            <div className="space-y-5 rounded-3xl border border-line bg-white p-5 shadow-card">
+            <div className="space-y-5 overscroll-contain rounded-3xl border border-line bg-white p-5 shadow-card lg:max-h-[calc(100dvh-7rem)] lg:overflow-y-auto">
               <div className="flex items-center justify-between">
                 <h2 className="flex items-center gap-2 font-semibold text-navy">
                   <SlidersHorizontal className="size-4" aria-hidden="true" />
@@ -675,15 +674,17 @@ export default function BrowseRequests() {
                       Minimum
                     </label>
                     <div className="relative">
-                      <span aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm font-semibold text-muted">₹</span>
+                      <span aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm font-semibold text-muted">
+                        ₹
+                      </span>
                       <input
                         id="browse-min-budget"
                         type="text"
                         inputMode="numeric"
-                        value={rawMinBudget}
-                        onChange={handleMinBudgetChange}
+                        value={minBudgetInput.value}
+                        onChange={(event) => minBudgetInput.setValue(digitsOnly(event.target.value))}
                         placeholder="0"
-                        className="h-10 w-full rounded-xl border border-line bg-white pl-7 pr-2 text-sm tabular-nums text-ink placeholder:text-slate-400 focus:border-brand focus:outline-none focus:ring-4 focus:ring-brand/10"
+                        className={budgetInputClass}
                       />
                     </div>
                   </div>
@@ -692,15 +693,17 @@ export default function BrowseRequests() {
                       Maximum
                     </label>
                     <div className="relative">
-                      <span aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm font-semibold text-muted">₹</span>
+                      <span aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm font-semibold text-muted">
+                        ₹
+                      </span>
                       <input
                         id="browse-max-budget"
                         type="text"
                         inputMode="numeric"
-                        value={rawMaxBudget}
-                        onChange={handleMaxBudgetChange}
+                        value={maxBudgetInput.value}
+                        onChange={(event) => maxBudgetInput.setValue(digitsOnly(event.target.value))}
                         placeholder="Any"
-                        className="h-10 w-full rounded-xl border border-line bg-white pl-7 pr-2 text-sm tabular-nums text-ink placeholder:text-slate-400 focus:border-brand focus:outline-none focus:ring-4 focus:ring-brand/10"
+                        className={budgetInputClass}
                       />
                     </div>
                   </div>
@@ -761,16 +764,32 @@ export default function BrowseRequests() {
                   Booked and completed requests cannot receive new offers.
                 </p>
               </FilterGroup>
+
+              <button
+                type="button"
+                onClick={showResults}
+                className="inline-flex h-11 w-full items-center justify-center rounded-full bg-brand text-sm font-semibold text-white shadow-sm transition-colors hover:bg-brand-dark lg:hidden"
+              >
+                Show {results.length} {results.length === 1 ? 'result' : 'results'}
+              </button>
             </div>
           </aside>
 
           {/* Results */}
-          <section aria-labelledby="results-heading" className="min-w-0">
+          <section id={RESULTS_SECTION_ID} aria-labelledby="results-heading" className="min-w-0 scroll-mt-24">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <h2 id="results-heading" aria-live="polite" className="text-sm text-muted">
-                Showing <span className="font-semibold text-ink">{results.length}</span>{' '}
-                {results.length === 1 ? 'request' : 'requests'}
-              </h2>
+              <div className="flex items-center gap-3">
+                <h2 id="results-heading" aria-live="polite" className="text-sm text-muted">
+                  Showing <span className="font-semibold text-ink">{results.length}</span>{' '}
+                  {results.length === 1 ? 'request' : 'requests'}
+                </h2>
+                {isUpdating && (
+                  <span className="inline-flex items-center gap-1.5 text-xs font-medium text-brand">
+                    <LoaderCircle className="size-3.5 animate-spin" aria-hidden="true" />
+                    Updating…
+                  </span>
+                )}
+              </div>
               <button
                 type="button"
                 onClick={() => setShowFilters((prev) => !prev)}
@@ -789,7 +808,7 @@ export default function BrowseRequests() {
             {hasActiveFilters && (
               <ul className="mt-4 flex flex-wrap items-center gap-2">
                 {activeChips.map((chip) => (
-                  <li key={chip.id}>
+                  <li key={chip.id} className="max-w-full">
                     <button
                       type="button"
                       onClick={chip.onRemove}
@@ -816,11 +835,7 @@ export default function BrowseRequests() {
             {results.length > 0 ? (
               <ul className="mt-5 grid gap-5 md:grid-cols-2">
                 {results.map((request, index) => (
-                  <li
-                    key={request.id}
-                    className="animate-fade-up"
-                    style={{ animationDelay: `${Math.min(index, 8) * 40}ms` }}
-                  >
+                  <li key={request.id} className="animate-fade-up" style={{ animationDelay: `${Math.min(index, 8) * 40}ms` }}>
                     <RequestCard
                       request={request}
                       customer={getUserById(request.customerId)}

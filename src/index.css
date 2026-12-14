@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 /* ------------------------------------------------------------------
-   Localcrew design tokens
+   Mobicrew design tokens
    Each token becomes a utility, e.g. bg-navy, text-muted, border-line
    ------------------------------------------------------------------ */
 @theme {
@@ -56,11 +56,37 @@
 @layer base {
   html {
     -webkit-tap-highlight-color: transparent;
+    /* Keeps anchored content clear of the sticky navbar */
+    scroll-padding-top: 5rem;
   }
 
   body {
     @apply bg-surface font-sans text-ink antialiased;
     font-feature-settings: "cv11", "ss01";
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  /* Tailwind v4 resets buttons to `cursor: default`. Restore the pointer on clickable controls. */
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  select:not(:disabled),
+  summary {
+    cursor: pointer;
+  }
+
+  input[type="date"]::-webkit-calendar-picker-indicator,
+  input[type="time"]::-webkit-calendar-picker-indicator {
+    cursor: pointer;
+    opacity: 0.55;
   }
 
   ::selection {
@@ -88,5 +114,6 @@
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }

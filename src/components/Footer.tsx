@@ -1,17 +1,35 @@
 import { Link } from 'react-router-dom'
 import { Info } from 'lucide-react'
 import Logo from './Logo'
+import { SAMPLE_DATA_NOTICE } from '../data/mockData'
 
 type FooterLink = {
   label: string
   to: string
 }
 
-const FOOTER_LINKS: readonly FooterLink[] = [
-  { label: 'Home', to: '/' },
-  { label: 'Browse Requests', to: '/browse-requests' },
-  { label: 'Post a Request', to: '/post-request' },
-  { label: 'My Activity', to: '/my-activity' },
+type FooterGroup = {
+  title: string
+  links: readonly FooterLink[]
+}
+
+const FOOTER_GROUPS: readonly FooterGroup[] = [
+  {
+    title: 'Marketplace',
+    links: [
+      { label: 'Home', to: '/' },
+      { label: 'Browse Requests', to: '/browse-requests' },
+      { label: 'Post a Request', to: '/post-request' },
+    ],
+  },
+  {
+    title: 'Your activity',
+    links: [
+      { label: 'My Activity', to: '/my-activity' },
+      { label: 'My Offers', to: '/my-activity?tab=offers' },
+      { label: 'My Bookings', to: '/my-activity?tab=bookings' },
+    ],
+  },
 ]
 
 export default function Footer() {
@@ -29,28 +47,29 @@ export default function Footer() {
             </p>
           </div>
 
-          <nav aria-label="Footer navigation">
-            <h2 className="text-xs font-semibold uppercase tracking-wider text-ink">Explore</h2>
-            <ul className="mt-4 grid grid-cols-2 gap-x-8 gap-y-3 sm:gap-x-12">
-              {FOOTER_LINKS.map((link) => (
-                <li key={link.to}>
-                  <Link
-                    to={link.to}
-                    className="text-sm text-muted transition-colors hover:text-brand"
-                  >
-                    {link.label}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </nav>
+          <div className="grid grid-cols-2 gap-8 sm:gap-16">
+            {FOOTER_GROUPS.map((group) => (
+              <nav key={group.title} aria-label={`${group.title} links`}>
+                <h2 className="text-xs font-semibold uppercase tracking-wider text-ink">{group.title}</h2>
+                <ul className="mt-4 space-y-3">
+                  {group.links.map((link) => (
+                    <li key={link.to}>
+                      <Link to={link.to} className="text-sm text-muted transition-colors hover:text-brand">
+                        {link.label}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </nav>
+            ))}
+          </div>
         </div>
 
-        <div className="mt-10 flex flex-col gap-4 border-t border-line pt-6 text-sm text-muted sm:flex-row sm:items-center sm:justify-between">
-          <p>© {year} Localcrew Lite. All rights reserved.</p>
-          <p className="inline-flex items-center gap-2">
-            <Info className="size-4 shrink-0" aria-hidden="true" />
-            Demo project — no real bookings or payments.
+        <div className="mt-10 flex flex-col gap-4 border-t border-line pt-6 text-sm text-muted sm:flex-row sm:items-start sm:justify-between">
+          <p>© {year} Mobicrew Lite. A frontend-only demo.</p>
+          <p className="flex items-start gap-2 sm:max-w-md sm:text-right">
+            <Info className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+            {SAMPLE_DATA_NOTICE} No real bookings or payments.
           </p>
         </div>
       </div>

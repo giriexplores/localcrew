@@ -23,7 +23,7 @@ import type { LucideIcon } from 'lucide-react'
 import HeroIllustration from '../components/HeroIllustration'
 import { CATEGORIES } from '../data/categories'
 import { buildBrowseRequestsUrl } from '../lib/search-params'
-import { useRole } from '../hooks/useRole'
+import { useAppContext } from '../hooks/useAppContext'
 
 /* ------------------------------------------------------------------ */
 /* Shared styles & types                                               */
@@ -34,6 +34,8 @@ const primaryButtonClass =
 
 const secondaryButtonClass =
   'inline-flex items-center justify-center gap-2 rounded-full border border-line bg-white px-6 py-3.5 text-sm font-semibold text-ink transition-colors duration-200 hover:border-slate-300 hover:bg-surface'
+
+const countFormatter = new Intl.NumberFormat('en-IN')
 
 type Feature = {
   icon: LucideIcon
@@ -94,7 +96,7 @@ const HELPER_BENEFITS: readonly Feature[] = [
   {
     icon: Clock,
     title: 'Choose your hours',
-    description: 'Help when it suits you — mornings, evenings or weekends.',
+    description: 'Help when it suits you: mornings, evenings or weekends.',
   },
   {
     icon: Wallet,
@@ -112,7 +114,7 @@ const TRUST_PILLARS: readonly Feature[] = [
   {
     icon: CalendarClock,
     title: 'Flexible assistance',
-    description: 'Get help for an hour or a whole day — right now, later today or next week.',
+    description: 'Get help for an hour or a whole day: right now, later today or next week.',
   },
   {
     icon: Receipt,
@@ -124,13 +126,6 @@ const TRUST_PILLARS: readonly Feature[] = [
     title: 'People-first marketplace',
     description: 'Real people treated with respect, on both sides of every request.',
   },
-]
-
-const DEMO_STATS: readonly Stat[] = [
-  { value: '2,400+', label: 'Requests posted' },
-  { value: '4.8/5', label: 'Average helper rating' },
-  { value: '35 min', label: 'Typical time to first offer' },
-  { value: '8', label: 'Assistance categories' },
 ]
 
 const TESTIMONIALS: readonly Testimonial[] = [
@@ -157,7 +152,7 @@ const TESTIMONIALS: readonly Testimonial[] = [
     context: 'Helper · Bengaluru',
     initials: 'AP',
     quote:
-      'I help with digital tasks on weekends — setting up phones, video calls and online forms. It is flexible and genuinely rewarding.',
+      'I help with digital tasks on weekends: setting up phones, video calls and online forms. It is flexible and genuinely rewarding.',
     rating: 4,
     avatarClass: 'bg-success',
   },
@@ -209,9 +204,7 @@ function StarRating({ rating }: StarRatingProps) {
         <Star
           key={index}
           aria-hidden="true"
-          className={
-            index < rating ? 'size-4 fill-amber-400 text-amber-400' : 'size-4 text-slate-300'
-          }
+          className={index < rating ? 'size-4 fill-amber-400 text-amber-400' : 'size-4 text-slate-300'}
         />
       ))}
     </div>
@@ -229,14 +222,13 @@ function HeroSection() {
         <div className="animate-fade-up">
           <span className="inline-flex items-center gap-2 rounded-full border border-line bg-white px-3 py-1.5 text-xs font-medium text-muted shadow-sm">
             <Sparkles className="size-3.5 text-brand" aria-hidden="true" />
-            <span className="font-semibold text-navy">Localcrew</span>
+            <span className="font-semibold text-navy">Mobicrew</span>
             <span className="hidden h-3 w-px bg-line sm:block" aria-hidden="true" />
             <span className="hidden sm:inline">People helping people. Professionally.</span>
           </span>
 
           <h1 className="mt-6 text-4xl font-extrabold leading-[1.08] tracking-tight text-navy sm:text-5xl lg:text-[3.5rem]">
-            Need a helping hand?{' '}
-            <span className="text-brand">Find one on Localcrew.</span>
+            Need a helping hand? <span className="text-brand">Find one on Mobicrew.</span>
           </h1>
 
           <p className="mt-6 max-w-xl text-lg leading-relaxed text-muted">
@@ -343,7 +335,7 @@ function SearchSection() {
                 type="text"
                 value={location}
                 onChange={handleLocationChange}
-                placeholder="e.g. Koramangala, Bengaluru"
+                placeholder="e.g. Panipat"
                 autoComplete="address-level2"
                 className={inputClass}
               />
@@ -366,6 +358,7 @@ function SearchSection() {
               key={suggestion}
               type="button"
               onClick={() => setQuery(suggestion)}
+              aria-pressed={query === suggestion}
               className={[
                 'rounded-full border px-3 py-1 text-sm transition-colors duration-200',
                 query === suggestion
@@ -438,27 +431,33 @@ function HowItWorksSection() {
           align="center"
         />
 
-        <ol className="relative mt-16 grid gap-10 md:grid-cols-3 md:gap-8">
+        <div className="relative mt-16">
+          {/* Decorative connector, kept outside the <ol> so the list stays valid HTML */}
           <div
             aria-hidden="true"
             className="absolute left-[16.67%] right-[16.67%] top-8 hidden border-t-2 border-dashed border-line md:block"
           />
-          {STEPS.map((step, index) => (
-            <li key={step.title} className="relative flex flex-col items-center text-center">
-              <span className="relative grid size-16 place-items-center rounded-2xl border border-line bg-white text-brand shadow-card">
-                <step.icon className="size-7" aria-hidden="true" />
-                <span className="absolute -right-2 -top-2 grid size-6 place-items-center rounded-full bg-navy text-xs font-bold text-white">
-                  {index + 1}
+          <ol className="relative grid gap-10 md:grid-cols-3 md:gap-8">
+            {STEPS.map((step, index) => (
+              <li key={step.title} className="flex flex-col items-center text-center">
+                <span className="relative grid size-16 place-items-center rounded-2xl border border-line bg-white text-brand shadow-card">
+                  <step.icon className="size-7" aria-hidden="true" />
+                  <span
+                    aria-hidden="true"
+                    className="absolute -right-2 -top-2 grid size-6 place-items-center rounded-full bg-navy text-xs font-bold text-white"
+                  >
+                    {index + 1}
+                  </span>
                 </span>
-              </span>
-              <p className="mt-6 text-xs font-semibold uppercase tracking-wider text-muted">
-                Step {String(index + 1).padStart(2, '0')}
-              </p>
-              <h3 className="mt-2 text-lg font-semibold text-navy">{step.title}</h3>
-              <p className="mt-2 max-w-xs text-sm leading-relaxed text-muted">{step.description}</p>
-            </li>
-          ))}
-        </ol>
+                <p className="mt-6 text-xs font-semibold uppercase tracking-wider text-muted">
+                  Step {String(index + 1).padStart(2, '0')}
+                </p>
+                <h3 className="mt-2 text-lg font-semibold text-navy">{step.title}</h3>
+                <p className="mt-2 max-w-xs text-sm leading-relaxed text-muted">{step.description}</p>
+              </li>
+            ))}
+          </ol>
+        </div>
 
         <div className="mt-14 flex justify-center">
           <Link to="/post-request" className={primaryButtonClass}>
@@ -476,30 +475,22 @@ function HowItWorksSection() {
 
 function BecomeHelperSection() {
   const navigate = useNavigate()
-  const { role, setRole } = useRole()
+  const { role, switchRole } = useAppContext()
 
   const handleBecomeHelper = (): void => {
-    setRole('helper')
+    switchRole('helper')
     navigate('/browse-requests')
   }
 
   return (
     <section className="mx-auto max-w-6xl px-4 py-20 sm:px-6 sm:py-24 lg:px-8">
       <div className="relative overflow-hidden rounded-[2rem] bg-navy px-6 py-12 sm:px-12 sm:py-16">
-        <div
-          aria-hidden="true"
-          className="absolute -right-24 -top-24 size-72 rounded-full bg-brand/20"
-        />
-        <div
-          aria-hidden="true"
-          className="absolute -bottom-32 right-40 size-64 rounded-full bg-brand/10"
-        />
+        <div aria-hidden="true" className="absolute -right-24 -top-24 size-72 rounded-full bg-brand/20" />
+        <div aria-hidden="true" className="absolute -bottom-32 right-40 size-64 rounded-full bg-brand/10" />
 
         <div className="relative grid items-center gap-12 lg:grid-cols-2">
           <div>
-            <p className="text-sm font-semibold uppercase tracking-wider text-blue-300">
-              Become a helper
-            </p>
+            <p className="text-sm font-semibold uppercase tracking-wider text-blue-300">Become a helper</p>
             <h2 className="mt-3 text-3xl font-bold leading-tight tracking-tight text-white sm:text-4xl">
               Your time and skills can make someone&apos;s day easier.
             </h2>
@@ -523,7 +514,7 @@ function BecomeHelperSection() {
               </button>
               <p className="text-xs text-blue-200/70">
                 {role === 'helper'
-                  ? 'You are already in helper mode — jump straight to open requests.'
+                  ? 'You are already in helper mode. Jump straight to open requests.'
                   : 'Demo: this switches your role to Helper. You can switch back from the navbar.'}
               </p>
             </div>
@@ -552,17 +543,35 @@ function BecomeHelperSection() {
 }
 
 function TrustSection() {
+  const { requests, offers, bookings, users } = useAppContext()
+
+  // Live counts from AppContext: they change as you use the demo.
+  const liveStats: readonly Stat[] = [
+    {
+      value: countFormatter.format(requests.filter((request) => request.status === 'open').length),
+      label: 'Open requests right now',
+    },
+    {
+      value: countFormatter.format(users.filter((user) => user.role === 'helper').length),
+      label: 'Helpers on the platform',
+    },
+    { value: countFormatter.format(offers.length), label: 'Offers submitted' },
+    {
+      value: countFormatter.format(bookings.filter((booking) => booking.status === 'completed').length),
+      label: 'Tasks completed',
+    },
+  ]
+
   return (
     <section className="border-t border-line bg-white">
       <div className="mx-auto max-w-6xl px-4 py-20 sm:px-6 sm:py-24 lg:px-8">
         <SectionHeading
-          eyebrow="Why Localcrew"
+          eyebrow="Why Mobicrew"
           title="Built on trust, designed for people"
           description="A marketplace that keeps things simple, fair and human."
           align="center"
         />
 
-        {/* Pillars */}
         <ul className="mt-14 grid gap-5 md:grid-cols-3">
           {TRUST_PILLARS.map((pillar) => (
             <li key={pillar.title} className="rounded-2xl border border-line bg-surface p-6">
@@ -575,16 +584,18 @@ function TrustSection() {
           ))}
         </ul>
 
-        {/* Demo stats */}
         <div className="mt-16 rounded-3xl border border-line p-6 sm:p-8">
-          <div className="flex justify-center">
-            <DemoLabel text="Demo statistics · illustrative only" />
+          <div className="flex flex-col items-center gap-2 text-center">
+            <DemoLabel text="Live demo data · fictional sample marketplace" />
+            <p className="text-xs text-muted">
+              These numbers update as you post requests, send offers and complete bookings.
+            </p>
           </div>
           <dl className="mt-6 grid grid-cols-2 gap-6 lg:grid-cols-4">
-            {DEMO_STATS.map((stat) => (
+            {liveStats.map((stat) => (
               <div key={stat.label} className="flex flex-col-reverse text-center">
                 <dt className="mt-1 text-sm text-muted">{stat.label}</dt>
-                <dd className="text-3xl font-extrabold tracking-tight text-navy sm:text-4xl">
+                <dd className="text-3xl font-extrabold tracking-tight text-navy tabular-nums sm:text-4xl">
                   {stat.value}
                 </dd>
               </div>
@@ -592,7 +603,6 @@ function TrustSection() {
           </dl>
         </div>
 
-        {/* Testimonials */}
         <div className="mt-16">
           <div className="flex flex-col items-center gap-3 text-center">
             <h3 className="text-2xl font-bold tracking-tight text-navy">What people say</h3>
@@ -615,6 +625,7 @@ function TrustSection() {
                   </blockquote>
                   <figcaption className="mt-6 flex items-center gap-3 border-t border-line pt-5">
                     <span
+                      aria-hidden="true"
                       className={`grid size-10 place-items-center rounded-full text-sm font-semibold text-white ${testimonial.avatarClass}`}
                     >
                       {testimonial.initials}
@@ -631,8 +642,8 @@ function TrustSection() {
 
           <p className="mx-auto mt-8 flex max-w-xl items-start justify-center gap-2 text-center text-xs leading-relaxed text-muted">
             <Info className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
-            Names, quotes and figures in this section are illustrative demo content and do not
-            represent real users or real platform data.
+            Testimonials are illustrative, and the statistics above come from this demo&apos;s
+            fictional sample data. Neither represents real users or real platform activity.
           </p>
         </div>
       </div>

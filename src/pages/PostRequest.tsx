@@ -19,6 +19,7 @@ import {
   Timer,
   UserRound,
 } from 'lucide-react'
+import type { LucideIcon } from 'lucide-react'
 import { REQUEST_CATEGORIES, getCategory, isCategoryId } from '../data/categories'
 import type { CategoryId } from '../data/categories'
 import { DEMO_ACCOUNTS } from '../data/mockData'
@@ -269,10 +270,7 @@ function FormSection({ step, title, description, children }: FormSectionProps) {
   const headingId = `post-request-section-${step}`
 
   return (
-    <section
-      aria-labelledby={headingId}
-      className="rounded-3xl border border-line bg-white p-6 shadow-card sm:p-8"
-    >
+    <section aria-labelledby={headingId} className="rounded-3xl border border-line bg-white p-6 shadow-card sm:p-8">
       <div className="flex items-start gap-4">
         <span className="grid size-9 shrink-0 place-items-center rounded-full bg-navy text-sm font-bold text-white">
           {step}
@@ -334,10 +332,7 @@ function Field({ id, label, optional = false, hint, error, count, maxCount, chil
         {showCounter && (
           <span
             aria-hidden="true"
-            className={[
-              'text-xs tabular-nums',
-              count > maxCount ? 'font-semibold text-red-600' : 'text-muted',
-            ].join(' ')}
+            className={['text-xs tabular-nums', count > maxCount ? 'font-semibold text-red-600' : 'text-muted'].join(' ')}
           >
             {count}/{maxCount}
           </span>
@@ -363,12 +358,17 @@ type RequestPreviewProps = {
   user: User
 }
 
+type PreviewRow = {
+  icon: LucideIcon
+  label: string
+  value: string
+}
+
 function RequestPreview({ values, user }: RequestPreviewProps) {
   const category = values.category ? getCategory(values.category) : undefined
-  const CategoryIcon = category?.icon
   const budget = Number(values.budget)
 
-  const rows: readonly { icon: typeof MapPin; label: string; value: string }[] = [
+  const rows: readonly PreviewRow[] = [
     { icon: MapPin, label: 'Location', value: values.location.trim() || 'Not set' },
     {
       icon: CalendarDays,
@@ -395,10 +395,10 @@ function RequestPreview({ values, user }: RequestPreviewProps) {
       </div>
 
       <div className="mt-5 flex items-center gap-2 text-sm text-muted">
-        {CategoryIcon ? (
+        {category ? (
           <>
             <span className="grid size-7 place-items-center rounded-lg bg-brand-soft text-brand">
-              <CategoryIcon className="size-4" aria-hidden="true" />
+              <category.icon className="size-4" aria-hidden="true" />
             </span>
             <span className="truncate font-medium text-ink">{category.label}</span>
           </>
@@ -439,20 +439,21 @@ function RequestPreview({ values, user }: RequestPreviewProps) {
         </span>
         <div className="min-w-0">
           <p className="truncate text-sm font-semibold text-ink">Posting as {user.name}</p>
-          <p className="truncate text-xs text-muted">
-            Customer · {user.location}
-          </p>
+          <p className="truncate text-xs text-muted">Customer · {user.location}</p>
         </div>
       </div>
     </div>
   )
 }
 
+/**
+ * Tips and next steps scroll normally. The preview sticks below the navbar on desktop.
+ * The aside stretches to the form's height, so the sticky preview has room to follow you.
+ * On mobile the preview is shown first.
+ */
 function Sidebar({ values, user }: RequestPreviewProps) {
   return (
-    <aside aria-label="Request guidance" className="space-y-6 lg:sticky lg:top-24 lg:self-start">
-      <RequestPreview values={values} user={user} />
-
+    <aside aria-label="Request guidance" className="flex flex-col gap-6">
       <div className="rounded-3xl border border-line bg-white p-6">
         <h2 className="flex items-center gap-2 font-semibold text-navy">
           <Lightbulb className="size-5 text-amber-500" aria-hidden="true" />
@@ -488,6 +489,10 @@ function Sidebar({ values, user }: RequestPreviewProps) {
           Demo project: no real helpers are contacted and no payment is taken.
         </p>
       </div>
+
+      <div className="max-lg:order-first lg:sticky lg:top-24">
+        <RequestPreview values={values} user={user} />
+      </div>
     </aside>
   )
 }
@@ -506,13 +511,10 @@ function HelperModeNotice() {
         <span className="mx-auto grid size-14 place-items-center rounded-2xl bg-brand-soft text-brand">
           <HandHelping className="size-7" aria-hidden="true" />
         </span>
-        <h2 className="mt-6 text-2xl font-bold tracking-tight text-navy">
-          Posting requests is for customers
-        </h2>
+        <h2 className="mt-6 text-2xl font-bold tracking-tight text-navy">Posting requests is for customers</h2>
         <p className="mt-3 leading-relaxed text-muted">
-          You are in <span className="font-semibold text-ink">Helper mode</span> as{' '}
-          {currentUser.name}. Switch to Customer mode to post as {customer.name}. Switching roles
-          never deletes your data.
+          You are in <span className="font-semibold text-ink">Helper mode</span> as {currentUser.name}. Switch
+          to Customer mode to post as {customer.name}. Switching roles never deletes your data.
         </p>
         <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
           <button
@@ -606,9 +608,7 @@ function PostRequestForm() {
       : {
           min: roundToNearest50(durationHours * SUGGESTED_HOURLY_RATE.min),
           max: roundToNearest50(durationHours * SUGGESTED_HOURLY_RATE.max),
-          mid: roundToNearest50(
-            (durationHours * (SUGGESTED_HOURLY_RATE.min + SUGGESTED_HOURLY_RATE.max)) / 2,
-          ),
+          mid: roundToNearest50((durationHours * (SUGGESTED_HOURLY_RATE.min + SUGGESTED_HOURLY_RATE.max)) / 2),
         }
 
   /* ----- Submit ----- */
@@ -650,7 +650,7 @@ function PostRequestForm() {
       title: 'Request posted',
       description: `"${result.data.title}" is now open for offers.`,
     })
-    navigate('/my-activity')
+    navigate('/my-activity?tab=requests')
   }
 
   /* ----- Render ----- */
@@ -680,9 +680,7 @@ function PostRequestForm() {
                 {formError ??
                   `Please review ${errorCount} ${errorCount === 1 ? 'field' : 'fields'} highlighted below.`}
               </p>
-              {!formError && (
-                <p className="mt-0.5 text-red-600/80">Required fields are marked with *.</p>
-              )}
+              {!formError && <p className="mt-0.5 text-red-600/80">Required fields are marked with *.</p>}
             </div>
           </div>
         )}
@@ -791,14 +789,9 @@ function PostRequestForm() {
                     >
                       <category.icon className="size-5" aria-hidden="true" />
                     </span>
-                    <span className="pr-5 text-sm font-semibold leading-snug text-navy">
-                      {category.label}
-                    </span>
+                    <span className="pr-5 text-sm font-semibold leading-snug text-navy">{category.label}</span>
                     {isChecked && (
-                      <CircleCheck
-                        className="absolute right-3 top-3 size-4 text-brand"
-                        aria-hidden="true"
-                      />
+                      <CircleCheck className="absolute right-3 top-3 size-4 text-brand" aria-hidden="true" />
                     )}
                   </label>
                 )
@@ -916,7 +909,7 @@ function PostRequestForm() {
                   aria-describedby={ariaDescribedBy(FIELD_IDS.duration, false, durationError)}
                   className={[
                     controlClass(Boolean(durationError)),
-                    'h-12 cursor-pointer appearance-none pl-12 pr-10',
+                    'h-12 appearance-none pl-12 pr-10',
                     values.duration ? '' : 'text-slate-400',
                   ].join(' ')}
                 >
@@ -1019,11 +1012,7 @@ function PostRequestForm() {
               maxLength={LIMITS.instructionsMax}
               placeholder="e.g. She prefers Hindi and walks slowly. Please call when you arrive."
               aria-invalid={Boolean(instructionsError)}
-              aria-describedby={ariaDescribedBy(
-                FIELD_IDS.additionalInstructions,
-                true,
-                instructionsError,
-              )}
+              aria-describedby={ariaDescribedBy(FIELD_IDS.additionalInstructions, true, instructionsError)}
               className={`${controlClass(Boolean(instructionsError))} resize-y px-4 py-3 leading-relaxed`}
             />
           </Field>
@@ -1050,10 +1039,7 @@ function PostRequestForm() {
               disabled={isSubmitting}
               className="group inline-flex items-center justify-center gap-2 rounded-full bg-brand px-6 py-3 text-sm font-semibold text-white shadow-sm transition-all duration-200 hover:bg-brand-dark hover:shadow-md active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
             >
-              <Send
-                className="size-4 transition-transform duration-200 group-hover:translate-x-0.5"
-                aria-hidden="true"
-              />
+              <Send className="size-4 transition-transform duration-200 group-hover:translate-x-0.5" aria-hidden="true" />
               {isSubmitting ? 'Posting…' : 'Post request'}
             </button>
           </div>
@@ -1083,15 +1069,11 @@ export default function PostRequest() {
             <ArrowLeft className="size-4" aria-hidden="true" />
             Back to home
           </Link>
-          <p className="mt-6 text-sm font-semibold uppercase tracking-wider text-brand">
-            New request
-          </p>
-          <h1 className="mt-2 text-3xl font-bold tracking-tight text-navy sm:text-4xl">
-            Post a request
-          </h1>
+          <p className="mt-6 text-sm font-semibold uppercase tracking-wider text-brand">New request</p>
+          <h1 className="mt-2 text-3xl font-bold tracking-tight text-navy sm:text-4xl">Post a request</h1>
           <p className="mt-3 max-w-2xl text-lg leading-relaxed text-muted">
-            Tell helpers in your area what you need. The clearer your request, the better the
-            offers you will receive.
+            Tell helpers in your area what you need. The clearer your request, the better the offers you
+            will receive.
           </p>
         </div>
       </section>

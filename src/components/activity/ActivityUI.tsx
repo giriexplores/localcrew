@@ -24,16 +24,20 @@ type StatCardProps = {
   tone?: StatTone
 }
 
+/** The wrapper <div> is a valid <dl> group: it contains only <dt> and <dd> children. */
 export function StatCard({ icon: Icon, label, value, hint, tone = 'brand' }: StatCardProps) {
   return (
-    <div className="rounded-2xl border border-line bg-white p-4 shadow-card sm:p-5">
-      <div className="flex items-start justify-between gap-3">
-        <dt className="text-sm font-medium leading-snug text-muted">{label}</dt>
-        <span className={`grid size-9 shrink-0 place-items-center rounded-xl sm:size-10 ${STAT_TONE_CLASSES[tone]}`}>
-          <Icon className="size-5" aria-hidden="true" />
+    <div className="rounded-2xl border border-line bg-white p-4 shadow-card transition-shadow duration-300 hover:shadow-card-hover sm:p-5">
+      <dt className="flex items-start justify-between gap-3">
+        <span className="text-sm font-medium leading-snug text-muted">{label}</span>
+        <span
+          aria-hidden="true"
+          className={`grid size-9 shrink-0 place-items-center rounded-xl sm:size-10 ${STAT_TONE_CLASSES[tone]}`}
+        >
+          <Icon className="size-5" />
         </span>
-      </div>
-      <dd className="mt-2 text-2xl font-bold tracking-tight text-navy sm:text-3xl">{value}</dd>
+      </dt>
+      <dd className="mt-2 text-2xl font-bold tracking-tight text-navy tabular-nums sm:text-3xl">{value}</dd>
       {hint && <dd className="mt-1 text-xs text-muted">{hint}</dd>}
     </div>
   )
