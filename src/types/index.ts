@@ -1,7 +1,7 @@
 import type { CategoryId } from '../data/categories'
 
 /* ------------------------------------------------------------------ */
-/* Primitive aliases (all strings at runtime — they document intent)   */
+/* Primitive aliases (all strings at runtime; they document intent)    */
 /* ------------------------------------------------------------------ */
 
 export type EntityId = string
@@ -13,7 +13,7 @@ export type ISODate = string
 export type TimeOfDay = string
 
 /* ------------------------------------------------------------------ */
-/* Roles & statuses — runtime lists are the single source of truth     */
+/* Roles & statuses: runtime lists are the single source of truth      */
 /* ------------------------------------------------------------------ */
 
 export const USER_ROLES = ['customer', 'helper'] as const
@@ -45,6 +45,22 @@ export interface User {
   location: string
 }
 
+/**
+ * Static, illustrative profile details for sample helpers.
+ * Kept separate from `User` so persisted data stays compatible; not stored in localStorage.
+ */
+export interface HelperProfile {
+  userId: EntityId
+  introduction: string
+  experience: string
+  skills: readonly string[]
+  languages: readonly string[]
+  /** Illustrative demo rating out of 5. Not real review data. */
+  rating: number
+  /** Illustrative number of demo reviews. */
+  reviewCount: number
+}
+
 export interface AssistanceRequest {
   id: EntityId
   customerId: EntityId
@@ -58,7 +74,7 @@ export interface AssistanceRequest {
   duration: number
   /** Customer budget in INR */
   budget: number
-  /** Optional notes — empty string when not provided. */
+  /** Optional notes. Empty string when not provided. */
   additionalInstructions: string
   status: RequestStatus
   createdAt: ISODateTime
@@ -96,7 +112,7 @@ export interface CompletedBooking extends BookingBase {
   completedAt: ISODateTime
 }
 
-/** Discriminated union — `completedAt` only exists once a booking is completed. */
+/** Discriminated union: `completedAt` only exists once a booking is completed. */
 export type Booking = ConfirmedBooking | CompletedBooking
 
 /* ------------------------------------------------------------------ */
